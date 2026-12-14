@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>สุ่มบัดดี้ · หน้าผู้จัด</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai+Looped:wght@400;600;700&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=1">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <span class="brand"><i>🎁</i>สุ่มบัดดี้</span>
+  <span class="sp"></span>
+  <button class="btn light sm" id="newBtn" hidden>＋ สร้างห้องใหม่</button>
+</header>
+
+<section id="scr-setup" class="setup">
+  <div class="card hero">
+    <div class="ico" aria-hidden="true">🎁</div>
+    <h1>สุ่มบัดดี้</h1>
+    <p class="muted">ทุกคนสแกน QR ลงชื่อ → ผู้จัดกดเริ่มสุ่ม → แต่ละคนกดจับฉลากบนมือถือตัวเอง<br><b>ไม่มีใครได้ชื่อตัวเอง</b> และเห็นชื่อบัดดี้ได้แค่บนจอของตัวเอง</p>
+    <div class="steps"><div><b>📱</b>สแกน QR<br>ลงชื่อ</div><div><b>🔀</b>ผู้จัด<br>กดเริ่มสุ่ม</div><div><b>🎁</b>จับฉลาก<br>บนมือถือ</div></div>
+    <label class="field"><span>ชื่อกิจกรรม</span><input class="input" id="title" maxlength="60" placeholder="เช่น บัดดี้ปีใหม่ ม.5/1"></label>
+    <button class="btn coral big" id="createBtn">สร้างห้อง 🎉</button>
+    <div class="resume" id="resume" hidden></div>
+  </div>
+</section>
+
+<section id="scr-live" class="live" hidden>
+  <aside class="card qr-card">
+    <h2 id="lvTitle"></h2>
+    <p class="muted">สแกนเพื่อลงชื่อ</p>
+    <div class="qr-box" id="qr" title="คลิกเพื่อขยาย"></div>
+    <div class="muted">หรือเข้าเว็บแล้วใส่รหัสห้อง</div>
+    <div class="room-code" id="lvCode"></div>
+    <div class="join-url" id="lvUrl"></div>
+    <button class="btn light sm" id="copyBtn">📋 คัดลอกลิงก์</button>
+  </aside>
+  <main class="card list-card">
+    <div class="list-head">
+      <h2>รายชื่อ</h2>
+      <span class="count"><span id="count">0</span> คน</span>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="names" id="names"></div>
+    <div>
+      <div class="actions" id="actOpen">
+        <button class="btn coral big" id="startBtn" disabled>🔀 ปิดรับชื่อ &amp; เริ่มสุ่มบัดดี้</button>
+      </div>
+      <div class="actions" id="actDrawn" hidden>
+        <button class="btn light" id="redrawBtn">🔁 สุ่มใหม่ทั้งหมด</button>
+        <button class="btn light" id="reopenBtn">✍️ เปิดรับชื่อเพิ่ม</button>
+        <button class="btn light" id="closeBtn">🏁 จบกิจกรรม</button>
+      </div>
+      <p class="note" id="note">ผู้จัดเห็นแค่ว่าใครลงชื่อและใครจับแล้ว — <b>ไม่เห็นว่าใครได้ใคร</b></p>
+    </div>
+  </main>
+</section>
+
+<div class="qr-zoom" id="zoom" hidden>
+  <div class="card">
+    <div class="qr-big" id="qrBig"></div>
+    <div class="room-code" id="zoomCode"></div>
+    <button class="btn light" id="zoomClose">ปิด ✕</button>
+  </div>
+</div>
+
+<script type="module" src="js/host.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF7EC">
+<title>สุ่มบัดดี้</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai+Looped:wght@400;600;700&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=1">
+</head>
+<body class="phone">
+<header class="top"><span class="brand"><i>🎁</i>สุ่มบัดดี้</span></header>
+<main class="ph-main">
+  <!-- ใส่รหัสห้อง -->
+  <form class="card ph-card" id="roomForm" hidden>
+    <div class="big-ico">🔑</div>
+    <h2>ใส่รหัสห้อง</h2>
+    <input class="input big" id="roomIn" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="เช่น K7P2Q" aria-label="รหัสห้อง">
+    <button class="btn coral big block">ไปต่อ</button>
+  </form>
+
+  <!-- ลงชื่อ -->
+  <form class="card ph-card" id="joinForm" hidden>
+    <div class="room-name" id="jRoom"></div>
+    <h2>ลงชื่อเข้าร่วม</h2>
+    <input class="input big" id="nameIn" maxlength="30" autocomplete="name" placeholder="ชื่อของเรา" aria-label="ชื่อ">
+    <div id="codeWrap" hidden>
+      <input class="input big" id="codeIn" maxlength="4" inputmode="numeric" placeholder="รหัส 4 หลัก" aria-label="รหัสส่วนตัว 4 หลัก">
+    </div>
+    <button class="btn coral big block" id="joinBtn">ลงชื่อ ✍️</button>
+    <button type="button" class="link" id="codeToggle">เคยลงชื่อแล้ว แต่เปลี่ยนเครื่อง?</button>
+  </form>
+
+  <!-- สถานะ / จับฉลาก -->
+  <section class="card ph-card" id="main" hidden></section>
+</main>
+<script type="module" src="js/join.js?v=1"></script>
+</body>
+</html>
