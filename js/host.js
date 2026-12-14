@@ -1,6 +1,6 @@
 // สุ่มบัดดี้ — หน้าผู้จัด
-import { call, poll, isDemo } from './api.js';
-import { $, esc, toast } from './ui.js';
+import { call, poll, isDemo } from './api.js?v=3';
+import { $, esc, toast } from './ui.js?v=3';
 
 const KEY = 'bd_host'; // {room, admin, title} ห้องล่าสุดที่เครื่องนี้สร้าง
 const COLORS = ['#FF6B57', '#FFC542', '#17A398', '#7B61FF', '#FF8FB1', '#3BA3FF', '#22C55E', '#F97316'];

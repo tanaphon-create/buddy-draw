@@ -1,6 +1,6 @@
 // สุ่มบัดดี้ — หน้ามือถือผู้เล่น: ลงชื่อ → รอ → กดจับฉลาก → ถอดรหัสชื่อบัดดี้ด้วยกุญแจในเครื่องนี้เท่านั้น
-import { call, poll, isDemo, newKey, fmtKey, parseKey, proofOf, openSealed } from './api.js';
-import { $, esc, toast, confetti } from './ui.js';
+import { call, poll, isDemo, newKey, fmtKey, parseKey, proofOf, openSealed } from './api.js?v=3';
+import { $, esc, toast, confetti } from './ui.js?v=3';
 
 const qs = new URLSearchParams(location.search);
 let room = (qs.get('r') || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
