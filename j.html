@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai+Looped:wght@400;600;700&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=2">
+<link rel="stylesheet" href="css/app.css?v=3">
 </head>
 <body class="phone">
 <header class="top"><span class="brand"><i>🎁</i>สุ่มบัดดี้</span></header>
@@ -28,7 +28,7 @@
     <h2>ลงชื่อเข้าร่วม</h2>
     <input class="input big" id="nameIn" maxlength="30" autocomplete="name" placeholder="ชื่อของเรา" aria-label="ชื่อ">
     <div id="codeWrap" hidden>
-      <input class="input big" id="codeIn" maxlength="4" inputmode="numeric" placeholder="รหัส 4 หลัก" aria-label="รหัสส่วนตัว 4 หลัก">
+      <input class="input big" id="codeIn" maxlength="9" autocapitalize="characters" autocomplete="off" placeholder="รหัสลับ เช่น K7PQ-2XMB" aria-label="รหัสลับ">
     </div>
     <button class="btn coral big block" id="joinBtn">ลงชื่อ ✍️</button>
     <button type="button" class="link" id="codeToggle">เคยลงชื่อแล้ว แต่เปลี่ยนเครื่อง?</button>
@@ -37,6 +37,6 @@
   <!-- สถานะ / จับฉลาก -->
   <section class="card ph-card" id="main" hidden></section>
 </main>
-<script type="module" src="js/join.js?v=2"></script>
+<script type="module" src="js/join.js?v=3"></script>
 </body>
 </html>

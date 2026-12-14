@@ -1,15 +1,16 @@
 /**
- * สุ่มบัดดี้ (Buddy Draw) — Apps Script backend
- * ข้อมูลเก็บใน Google Sheet "สุ่มบัดดี้ — ข้อมูล" (สร้างให้อัตโนมัติครั้งแรก)
- *   แท็บ ห้อง:     room | title | admin | state(open/drawn/end) | created
- *   แท็บ ผู้เล่น:   room | token | name | code | target | seen | at
- * ติดตั้ง: วางโค้ดนี้ใน script.google.com → Deploy → New deployment → Web app
- *   Execute as: Me · Who has access: Anyone → คัดลอก URL (/exec) ไปใส่ใน js/api.js
+ * สุ่มบัดดี้ (Buddy Draw) — Apps Script backend แบบไม่เก็บข้อมูล
+ *
+ * - ไม่ใช้ Google Sheet / Drive: ข้อมูลห้องอยู่ใน CacheService ชั่วคราวเท่านั้น
+ *   (ไม่มีหน้าจอให้เปิดดู และหายเองภายใน 6 ชั่วโมงหลังใช้งานครั้งล่าสุด หรือทันทีที่ผู้จัดกด "ลบห้อง")
+ * - ชื่อบัดดี้ถูกเข้ารหัสด้วยกุญแจที่สร้างบนมือถือของผู้เล่นแต่ละคน
+ *   เซิร์ฟเวอร์ใช้กุญแจแค่ตอนกด "เริ่มสุ่ม" แล้วลบทิ้งทันที → หลังสุ่ม เก็บไว้แต่ข้อความที่อ่านไม่ออก
+ *   ผู้จัด/เจ้าของระบบจึงไม่รู้ว่าใครได้ใคร มีแต่มือถือของผู้เล่นที่ถอดรหัสได้
+ *
+ * ติดตั้ง: วางโค้ดนี้ → Deploy → Manage deployments → แก้ไข → New version (URL เดิม)
  */
-const SHEET_NAME = 'สุ่มบัดดี้ — ข้อมูล';
-const T_ROOM = 'ห้อง', T_PL = 'ผู้เล่น';
-const ROOM_H = ['room', 'title', 'admin', 'state', 'created'];
-const PL_H = ['room', 'token', 'name', 'code', 'target', 'seen', 'at'];
+const TTL = 21600; // 6 ชั่วโมง (สูงสุดของ CacheService)
+const cache = () => CacheService.getScriptCache();
 
 function doGet(e) { return out(handle(e.parameter || {})); }
 function doPost(e) {
@@ -33,149 +34,119 @@ function handle(p) {
   }
 }
 
-/* ───── Sheet helpers ───── */
-function book() {
-  const pr = PropertiesService.getScriptProperties();
-  let id = pr.getProperty('SHEET_ID'), ss = null;
-  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
-  if (!ss) {
-    ss = SpreadsheetApp.create(SHEET_NAME);
-    pr.setProperty('SHEET_ID', ss.getId());
-    const a = ss.getSheets()[0]; a.setName(T_ROOM); a.appendRow(ROOM_H); a.setFrozenRows(1);
-    const b = ss.insertSheet(T_PL); b.appendRow(PL_H); b.setFrozenRows(1);
-    b.getRange('B:B').setNumberFormat('@'); b.getRange('D:D').setNumberFormat('@');
-    a.getRange('A:A').setNumberFormat('@'); b.getRange('A:A').setNumberFormat('@');
-  }
-  return ss;
-}
-function table(name, head) {
-  const sh = book().getSheetByName(name);
-  const v = sh.getDataRange().getValues();
-  const rows = v.slice(1).map((r, i) => { const o = { _row: i + 2 }; head.forEach((h, j) => (o[h] = r[j])); return o; });
-  return { sh, rows };
-}
-function write(t, o, head) { t.sh.getRange(o._row, 1, 1, head.length).setValues([head.map((h) => o[h] === undefined ? '' : o[h])]); }
+/* ───── helpers ───── */
+const RK = (code) => 'room:' + String(code || '').toUpperCase();
+function load(code) { const s = cache().get(RK(code)); return s ? JSON.parse(s) : null; }
+function save(code, r) { cache().put(RK(code), JSON.stringify(r), TTL); }
 function rnd(n, chars) { let s = ''; for (let i = 0; i < n; i++) s += chars[Math.floor(Math.random() * chars.length)]; return s; }
 const clean = (s, max) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, max);
 const norm = (s) => clean(s, 40).toLowerCase();
+const GONE = { ok: false, gone: true, error: 'ไม่พบห้องนี้ (อาจถูกลบแล้ว) — ตรวจรหัสห้อง' };
 
-function getRoom(code) {
-  const t = table(T_ROOM, ROOM_H);
-  const r = t.rows.find((x) => String(x.room) === String(code));
-  return r ? { t, r } : null;
+function sha(str) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, str, Utilities.Charset.UTF_8); }
+function hex(bytes) { return bytes.map((b) => ('0' + (b & 255).toString(16)).slice(-2)).join(''); }
+// เข้ารหัส "BD|ชื่อ" ด้วย keystream = SHA-256(key:0), SHA-256(key:1), … (กุญแจใช้ครั้งเดียว)
+function seal(key, text) {
+  const data = Utilities.newBlob('BD|' + text).getBytes();
+  let ks = [];
+  for (let i = 0; ks.length < data.length; i++) ks = ks.concat(sha(key + ':' + i));
+  return Utilities.base64Encode(data.map((b, i) => b ^ ks[i]));
 }
-function players(code) {
-  const t = table(T_PL, PL_H);
-  return { t, list: t.rows.filter((x) => String(x.room) === String(code)) };
-}
+function findMe(r, token) { return r.players.find((x) => x.token === String(token || '~')); }
 function needAdmin(p) {
-  const g = getRoom(p.room);
-  if (!g) throw new Error('ไม่พบห้องนี้');
-  if (!p.admin || String(g.r.admin) !== String(p.admin)) throw new Error('ไม่มีสิทธิ์จัดการห้องนี้');
-  return g;
+  const r = load(p.room);
+  if (!r) throw new Error('ไม่พบห้องนี้ (อาจถูกลบแล้ว)');
+  if (!p.admin || r.admin !== String(p.admin)) throw new Error('ไม่มีสิทธิ์จัดการห้องนี้');
+  return r;
 }
-// สุ่มแบบวงกลมเดียว: สลับลำดับแล้วให้แต่ละคนได้คนถัดไป → ไม่มีใครได้ชื่อตัวเอง และไม่มีคู่จับกันเอง (เมื่อมี 3 คนขึ้นไป)
-function assign(list) {
-  const a = list.slice();
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
-  a.forEach((p, i) => { p.target = a[(i + 1) % a.length].name; p.seen = ''; });
-}
+const KEY_RE = /^[A-Z2-9]{8}$/;
+const H_RE = /^[0-9a-f]{64}$/;
 
 /* ───── Actions ───── */
 const ACTIONS = {
   create(p) {
-    const t = table(T_ROOM, ROOM_H);
     let code;
-    do { code = rnd(5, '23456789ABCDEFGHJKMNPQRSTUVWXYZ'); } while (t.rows.some((x) => String(x.room) === code));
+    do { code = rnd(5, '23456789ABCDEFGHJKMNPQRSTUVWXYZ'); } while (load(code));
     const admin = rnd(24, 'abcdefghijkmnpqrstuvwxyz23456789');
-    t.sh.appendRow([code, clean(p.title, 60) || 'สุ่มบัดดี้', admin, 'open', new Date()]);
+    save(code, { title: clean(p.title, 60) || 'สุ่มบัดดี้', admin, state: 'open', round: 1, players: [] });
     return { ok: true, room: code, admin };
   },
-  // ข้อมูลสาธารณะของห้อง (มือถือใช้ตอนเปิดหน้า)
   info(p) {
-    const g = getRoom(p.room);
-    if (!g) return { ok: false, gone: true, error: 'ไม่พบห้องนี้ — ตรวจรหัสห้อง' };
-    return { ok: true, title: g.r.title, state: g.r.state, count: players(p.room).list.length };
+    const r = load(p.room); if (!r) return GONE;
+    return { ok: true, title: r.title, state: r.state, round: r.round, count: r.players.length };
   },
+  // ลงชื่อ: มือถือส่งกุญแจ (key) มาด้วย ใช้เข้ารหัสตอนเริ่มสุ่มแล้วจะถูกลบ
   join(p) {
-    const g = getRoom(p.room);
-    if (!g) return { ok: false, gone: true, error: 'ไม่พบห้องนี้' };
+    const r = load(p.room); if (!r) return GONE;
     const name = clean(p.name, 30);
     if (!name) return { ok: false, error: 'ใส่ชื่อก่อนนะ' };
-    const P = players(p.room);
-    const same = P.list.find((x) => norm(x.name) === norm(name));
-    // เปลี่ยนเครื่อง: ชื่อเดิม + รหัส 4 หลัก → ได้ตัวตนเดิมคืน
-    if (same && p.code) {
-      if (String(same.code) !== String(p.code).trim()) return { ok: false, error: 'รหัส 4 หลักไม่ถูกต้อง' };
-      return { ok: true, token: same.token, name: same.name, code: String(same.code) };
+    const same = r.players.find((x) => norm(x.name) === norm(name));
+    // เปลี่ยนเครื่อง: ชื่อเดิม + รหัสลับ (เครื่องส่งมาแค่ค่า hash ของรหัส ไม่ส่งรหัสจริง)
+    if (p.proof) {
+      if (!same || same.h !== String(p.proof)) return { ok: false, error: 'ชื่อหรือรหัสลับไม่ถูกต้อง' };
+      return { ok: true, token: same.token, name: same.name };
     }
-    const mine = p.token && P.list.find((x) => String(x.token) === String(p.token));
-    if (g.r.state !== 'open') return { ok: false, error: 'ปิดรับลงชื่อแล้ว' };
-    if (same && same !== mine) return { ok: false, taken: true, error: 'ชื่อนี้มีคนลงแล้ว — ถ้าเป็นเราเองที่เปลี่ยนเครื่อง ให้ใส่รหัส 4 หลัก' };
-    if (mine) { mine.name = name; write(P.t, mine, PL_H); return { ok: true, token: mine.token, name, code: String(mine.code) }; }
-    const token = rnd(24, 'abcdefghijkmnpqrstuvwxyz23456789'), code = rnd(4, '0123456789');
-    P.t.sh.appendRow([p.room, token, name, code, '', '', new Date()]);
-    return { ok: true, token, name, code };
+    if (r.state !== 'open') return { ok: false, error: 'ปิดรับลงชื่อแล้ว' };
+    const mine = findMe(r, p.token);
+    if (same && same !== mine) return { ok: false, taken: true, error: 'ชื่อนี้มีคนลงแล้ว — ถ้าเป็นเราเองที่เปลี่ยนเครื่อง ให้ใส่รหัสลับ' };
+    if (mine) { mine.name = name; save(p.room, r); return { ok: true, token: mine.token, name, round: r.round }; }
+    const key = String(p.key || '');
+    if (!KEY_RE.test(key)) return { ok: false, error: 'กุญแจไม่ถูกต้อง ลองรีเฟรชหน้า' };
+    if (r.players.length >= 200) return { ok: false, error: 'ห้องเต็มแล้ว' };
+    const token = rnd(24, 'abcdefghijkmnpqrstuvwxyz23456789');
+    r.players.push({ token, name, k: key, h: hex(sha('h:' + key)), ct: '', seen: false, at: Date.now() });
+    save(p.room, r);
+    return { ok: true, token, name, round: r.round };
   },
-  // สถานะของฉัน — ไม่ส่งชื่อบัดดี้ จนกว่าจะกดจับ
   me(p) {
-    const g = getRoom(p.room);
-    if (!g) return { ok: false, gone: true, error: 'ไม่พบห้องนี้' };
-    const P = players(p.room);
-    const m = P.list.find((x) => String(x.token) === String(p.token || '~'));
-    const res = { ok: true, title: g.r.title, state: g.r.state, count: P.list.length };
-    if (m) { res.name = m.name; res.code = String(m.code); res.inDraw = !!m.target; res.seen = !!m.seen; if (m.seen) res.buddy = m.target; }
+    const r = load(p.room); if (!r) return GONE;
+    const m = findMe(r, p.token);
+    const res = { ok: true, title: r.title, state: r.state, round: r.round, count: r.players.length };
+    if (m) { res.name = m.name; res.inDraw = !!m.ct; res.seen = m.seen; if (m.seen) res.ct = m.ct; }
     return res;
   },
   draw(p) {
-    const g = getRoom(p.room);
-    if (!g) return { ok: false, gone: true, error: 'ไม่พบห้องนี้' };
-    if (g.r.state === 'open') return { ok: false, error: 'ยังไม่เริ่มจับฉลาก' };
-    const P = players(p.room);
-    const m = P.list.find((x) => String(x.token) === String(p.token || '~'));
+    const r = load(p.room); if (!r) return GONE;
+    if (r.state === 'open') return { ok: false, error: 'ยังไม่เริ่มจับฉลาก' };
+    const m = findMe(r, p.token);
     if (!m) return { ok: false, error: 'ไม่พบชื่อของเราในห้องนี้' };
-    if (!m.target) return { ok: false, error: 'ลงชื่อไม่ทันรอบนี้' };
-    if (!m.seen) { m.seen = new Date(); write(P.t, m, PL_H); }
-    return { ok: true, buddy: m.target };
+    if (!m.ct) return { ok: false, error: 'ลงชื่อไม่ทันรอบนี้' };
+    if (!m.seen) { m.seen = true; save(p.room, r); }
+    return { ok: true, ct: m.ct };
   },
-  // หน้าครู: เห็นแค่ใครลงชื่อ/ใครจับแล้ว ไม่เห็นว่าใครได้ใคร
+  // หน้าผู้จัด: เห็นแค่ชื่อ/ใครจับแล้ว
   host(p) {
-    const g = needAdmin(p);
-    const list = players(p.room).list.sort((a, b) => new Date(a.at) - new Date(b.at)).map((x) => ({ name: x.name, seen: !!x.seen, inDraw: !!x.target }));
-    return { ok: true, title: g.r.title, state: g.r.state, players: list };
+    const r = needAdmin(p);
+    return { ok: true, title: r.title, state: r.state, players: r.players.map((x) => ({ name: x.name, seen: x.seen, inDraw: !!x.ct })) };
   },
+  // สุ่มวงกลมเดียว (ไม่มีใครได้ตัวเอง) → เข้ารหัสด้วยกุญแจของแต่ละคน → ลบกุญแจทิ้ง
   start(p) {
-    const g = needAdmin(p);
-    const P = players(p.room);
-    if (P.list.length < 3) return { ok: false, error: 'ต้องมีอย่างน้อย 3 คน' };
-    assign(P.list);
-    P.list.forEach((x) => write(P.t, x, PL_H));
-    g.r.state = 'drawn'; write(g.t, g.r, ROOM_H);
+    const r = needAdmin(p);
+    if (r.state !== 'open') return { ok: false, error: 'สุ่มไปแล้ว — ถ้าจะสุ่มใหม่ ให้เปิดรับชื่อใหม่ก่อน' };
+    const a = r.players.filter((x) => x.k);
+    if (a.length < 3) return { ok: false, error: 'ต้องมีอย่างน้อย 3 คน' };
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+    a.forEach((x, i) => { x.ct = seal(x.k, a[(i + 1) % a.length].name); x.seen = false; });
+    r.players.forEach((x) => { delete x.k; });
+    r.state = 'drawn'; save(p.room, r);
     return { ok: true };
   },
+  // เปิดรับใหม่: ล้างผลสุ่มและรายชื่อ (กุญแจเดิมถูกลบไปแล้ว) — มือถือที่ยังเปิดอยู่จะลงชื่อใหม่ให้อัตโนมัติด้วยกุญแจใหม่
   reopen(p) {
-    const g = needAdmin(p);
-    const P = players(p.room);
-    P.list.forEach((x) => { x.target = ''; x.seen = ''; write(P.t, x, PL_H); });
-    g.r.state = 'open'; write(g.t, g.r, ROOM_H);
+    const r = needAdmin(p);
+    r.players = []; r.state = 'open'; r.round = (r.round || 1) + 1; save(p.room, r);
     return { ok: true };
   },
   kick(p) {
-    const g = needAdmin(p);
-    if (g.r.state !== 'open') return { ok: false, error: 'ลบชื่อได้เฉพาะตอนเปิดรับลงชื่อ' };
-    const P = players(p.room);
-    const m = P.list.find((x) => norm(x.name) === norm(p.name));
-    if (m) P.t.sh.deleteRow(m._row);
+    const r = needAdmin(p);
+    if (r.state !== 'open') return { ok: false, error: 'ลบชื่อได้เฉพาะตอนเปิดรับลงชื่อ' };
+    r.players = r.players.filter((x) => norm(x.name) !== norm(p.name)); save(p.room, r);
     return { ok: true };
   },
-  rename(p) {
-    const g = needAdmin(p);
-    g.r.title = clean(p.title, 60) || g.r.title; write(g.t, g.r, ROOM_H);
-    return { ok: true };
-  },
-  close(p) {
-    const g = needAdmin(p);
-    g.r.state = 'end'; write(g.t, g.r, ROOM_H);
+  // ลบห้องและข้อมูลทั้งหมดทันที
+  remove(p) {
+    needAdmin(p);
+    cache().remove(RK(p.room));
     return { ok: true };
   },
 };

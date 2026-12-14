@@ -30,7 +30,7 @@ $('#createBtn').onclick = async () => {
   } catch (e) { toast(e.message); }
   $('#createBtn').disabled = false;
 };
-$('#newBtn').onclick = () => { if (confirm('สร้างห้องใหม่? (ห้องเดิมยังอยู่ ผู้เล่นยังดูบัดดี้ของตัวเองได้)')) { $('#title').value = ''; localStorage.removeItem(KEY); showSetup(); } };
+$('#newBtn').onclick = () => { if (confirm('สร้างห้องใหม่? (ห้องเดิมยังอยู่จนหมดเวลา 6 ชม. — ถ้าจะลบทันทีให้กด ลบห้องนี้)')) { $('#title').value = ''; localStorage.removeItem(KEY); showSetup(); } };
 
 function enter(s) {
   cur = s; data = null;
@@ -43,7 +43,7 @@ function enter(s) {
 async function refresh() {
   if (!cur) return;
   try { data = await call('host', { room: cur.room, admin: cur.admin }); render(); }
-  catch (e) { if (/ไม่พบห้อง|ไม่มีสิทธิ์/.test(e.message)) { toast(e.message); localStorage.removeItem(KEY); showSetup(); } }
+  catch (e) { if (/ไม่พบห้อง|ไม่มีสิทธิ์/.test(e.message)) { toast('ห้องนี้ถูกลบหรือหมดเวลาแล้ว', 4000); localStorage.removeItem(KEY); showSetup(); } }
 }
 
 let lastNames = '';
@@ -53,8 +53,7 @@ function render() {
   $('#count').textContent = n;
   const st = $('#status'); st.className = 'status ' + d.state;
   if (d.state === 'open') st.innerHTML = n < 3 ? `📱 เปิดรับลงชื่อ — ต้องมีอย่างน้อย 3 คนจึงจะเริ่มสุ่มได้` : `📱 เปิดรับลงชื่อ — พร้อมเมื่อไรกด <b>เริ่มสุ่มบัดดี้</b>`;
-  else if (d.state === 'drawn') st.innerHTML = `🎁 สุ่มแล้ว! ให้ทุกคนกดจับฉลากบนมือถือ — จับแล้ว <b>${seen}/${n}</b><div class="bar"><i style="width:${n ? (seen / n) * 100 : 0}%"></i></div>`;
-  else st.innerHTML = `🏁 จบกิจกรรมแล้ว — ผู้เล่นยังเปิดดูบัดดี้ของตัวเองได้ (จับแล้ว ${seen}/${n})`;
+  else st.innerHTML = (seen === n && n ? `✅ ทุกคนจับครบแล้ว! กด <b>ลบห้อง</b> ได้เลย (ชื่อบัดดี้ยังอยู่ในมือถือของแต่ละคน)` : `🎁 สุ่มแล้ว! ให้ทุกคนกดจับฉลากบนมือถือ — จับแล้ว <b>${seen}/${n}</b>`) + `<div class="bar"><i style="width:${n ? (seen / n) * 100 : 0}%"></i></div>`;
   $('#actOpen').hidden = d.state !== 'open'; $('#actDrawn').hidden = d.state !== 'drawn';
   $('#startBtn').disabled = busy || n < 3;
   const key = d.state + '|' + list.map((p) => p.name + (p.seen ? '1' : '0')).join(',');
@@ -75,9 +74,13 @@ async function act(a, extra = {}, ask = '') {
   busy = false; data && render();
 }
 $('#startBtn').onclick = () => act('start', {}, `ปิดรับลงชื่อแล้วเริ่มสุ่มบัดดี้ ${data.players.length} คน?\nหลังจากนี้คนใหม่จะลงชื่อไม่ได้ (เปิดรับเพิ่มได้ภายหลัง แต่ต้องสุ่มใหม่)`);
-$('#redrawBtn').onclick = () => act('start', {}, 'สุ่มใหม่ทั้งหมด? ผลเดิมจะหายไป ทุกคนต้องกดจับฉลากใหม่');
-$('#reopenBtn').onclick = () => act('reopen', {}, 'เปิดรับลงชื่อเพิ่ม? ผลสุ่มเดิมจะถูกล้าง แล้วต้องกดเริ่มสุ่มใหม่อีกครั้ง');
-$('#closeBtn').onclick = () => act('close', {}, 'จบกิจกรรม? ผู้เล่นยังเปิดดูบัดดี้ของตัวเองได้');
+$('#reopenBtn').onclick = () => act('reopen', {}, 'เปิดรับชื่อรอบใหม่? ผลสุ่มเดิมและรายชื่อจะถูกล้าง\nมือถือที่ยังเปิดหน้าไว้จะลงชื่อใหม่ให้อัตโนมัติ แล้วกดเริ่มสุ่มใหม่อีกครั้ง');
+async function delRoom() {
+  if (!confirm('ลบห้องนี้และข้อมูลทั้งหมดทันที?\nผู้ที่จับแล้วยังดูชื่อบัดดี้ในมือถือตัวเองได้ คนที่ยังไม่จับจะจับไม่ได้อีก')) return;
+  try { await call('remove', { room: cur.room, admin: cur.admin }); } catch (e) { if (!/ไม่พบห้อง/.test(e.message)) return toast(e.message); }
+  localStorage.removeItem(KEY); $('#title').value = ''; showSetup(); toast('ลบห้องและข้อมูลทั้งหมดแล้ว 🧹');
+}
+$('#delBtn').onclick = delRoom; $('#delBtn2').onclick = delRoom;
 
 /* QR */
 function drawQr(el, text, size) {

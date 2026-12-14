@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai+Looped:wght@400;600;700&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=2">
+<link rel="stylesheet" href="css/app.css?v=3">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
 </head>
 <body>
@@ -22,7 +22,7 @@
   <div class="card hero">
     <div class="ico" aria-hidden="true">🎁</div>
     <h1>สุ่มบัดดี้</h1>
-    <p class="muted">ทุกคนสแกน QR ลงชื่อ → ผู้จัดกดเริ่มสุ่ม → แต่ละคนกดจับฉลากบนมือถือตัวเอง<br><b>ไม่มีใครได้ชื่อตัวเอง</b> และเห็นชื่อบัดดี้ได้แค่บนจอของตัวเอง</p>
+    <p class="muted">ทุกคนสแกน QR ลงชื่อ → ผู้จัดกดเริ่มสุ่ม → แต่ละคนกดจับฉลากบนมือถือตัวเอง<br><b>ไม่มีใครได้ชื่อตัวเอง</b> และไม่มีใครรู้ว่าใครได้ใคร แม้แต่ผู้จัด<br><small>ไม่เก็บข้อมูล — จับเสร็จกดลบห้องได้ทันที</small></p>
     <div class="steps"><div><b>📱</b>สแกน QR<br>ลงชื่อ</div><div><b>🔀</b>ผู้จัด<br>กดเริ่มสุ่ม</div><div><b>🎁</b>จับฉลาก<br>บนมือถือ</div></div>
     <label class="field"><span>ชื่อกิจกรรม</span><input class="input" id="title" maxlength="60" placeholder="เช่น บัดดี้ปีใหม่ ม.5/1"></label>
     <button class="btn coral big" id="createBtn">สร้างห้อง 🎉</button>
@@ -52,11 +52,10 @@
         <button class="btn coral big" id="startBtn" disabled>🔀 ปิดรับชื่อ &amp; เริ่มสุ่มบัดดี้</button>
       </div>
       <div class="actions" id="actDrawn" hidden>
-        <button class="btn light" id="redrawBtn">🔁 สุ่มใหม่ทั้งหมด</button>
-        <button class="btn light" id="reopenBtn">✍️ เปิดรับชื่อเพิ่ม</button>
-        <button class="btn light" id="closeBtn">🏁 จบกิจกรรม</button>
+        <button class="btn coral big" id="delBtn2">🗑 จับเสร็จแล้ว — ลบห้องและข้อมูลทั้งหมด</button>
+        <button class="btn light" id="reopenBtn">✍️ เปิดรับชื่อรอบใหม่</button>
       </div>
-      <p class="note" id="note">ผู้จัดเห็นแค่ว่าใครลงชื่อและใครจับแล้ว — <b>ไม่เห็นว่าใครได้ใคร</b></p>
+      <p class="note" id="note">🔐 ชื่อบัดดี้ถูกเข้ารหัสด้วยกุญแจบนมือถือของแต่ละคน — ผู้จัดและเจ้าของระบบ<b>ไม่รู้ว่าใครได้ใคร</b> · ไม่บันทึกลง Sheet/ไฟล์ใด ๆ ห้องหายเองใน 6 ชม. หรือกดลบได้ทันที <button class="link" id="delBtn">🗑 ลบห้องนี้</button></p>
     </div>
   </main>
 </section>
@@ -69,6 +68,6 @@
   </div>
 </div>
 
-<script type="module" src="js/host.js?v=2"></script>
+<script type="module" src="js/host.js?v=3"></script>
 </body>
 </html>
