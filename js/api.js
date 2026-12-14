@@ -1,6 +1,6 @@
 // สุ่มบัดดี้ — เชื่อมกับ Apps Script ของระบบนี้เอง (Google Sheet เก็บข้อมูล)
 // วาง URL ของ Web app (ลงท้ายด้วย /exec) หลัง Deploy apps-script/Code.gs
-export const API_URL = '';
+export const API_URL = 'https://script.google.com/macros/s/AKfycbypKmqhFmj_gcGf3ynX9NoyTQVyr8ePKTJyeWUFSapTwc-bIRpaOfmQYJ2q4Nr9Tplm/exec';
 
 const forceLocal = new URLSearchParams(location.search).has('local');
 export const isDemo = () => forceLocal || !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(API_URL);
